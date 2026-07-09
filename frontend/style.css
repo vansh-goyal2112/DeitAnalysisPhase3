@@ -1,0 +1,118 @@
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background-color: #f1f1f3;
+  color: black;
+}
+
+header {
+  background-color: #2563eb;
+  color: white;
+  padding: 14px 24px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+main {
+  width: 80%;
+  margin: 20px auto;
+}
+
+h2 {
+  font-size: 18px;
+  margin-top: 22px;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.card {
+  background-color: white;
+  height: 260px;
+  padding: 14px;
+  border-radius: 6px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.card p {
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+canvas {
+  max-height: 200px;
+}
+
+.filters {
+  display: flex;
+  gap: 12px;
+}
+
+input, select {
+  padding: 9px;
+  border: 1px solid #d1d5db;
+}
+
+button {
+  border: none;
+  padding: 10px 16px;
+  background-color: #2563eb;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.green {
+  background-color: #059669;
+}
+
+.purple {
+  background-color: #7c3aed;
+}
+
+.pagination {
+  text-align: center;
+}
+
+.pagination button {
+  background-color: #d1d5db;
+  color: black;
+  padding: 8px 10px;
+}
+
+.pagination .active {
+  background-color: #2563eb;
+  color: white;
+}
+
+#heatmap table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+#heatmap th, #heatmap td {
+  border: 1px solid #ccc;
+  padding: 10px;
+  text-align: center;
+}
+
+footer {
+  margin-top: 40px;
+  background-color: #2563eb;
+  color: white;
+  text-align: center;
+  padding: 15px;
+  font-size: 12px;
+}

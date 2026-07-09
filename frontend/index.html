@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Nutritional Insights</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <header>
+    <h1>Nutritional Insights</h1>
+  </header>
+
+  <main>
+    <h2>Explore Nutritional Insights</h2>
+
+    <section class="chart-grid">
+      <div class="card">
+        <h3>Bar Chart</h3>
+        <p>Average macronutrient content by diet type.</p>
+        <canvas id="barChart"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Scatter Plot</h3>
+        <p>Nutrient relationships, e.g. protein vs carbs.</p>
+        <canvas id="scatterChart"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Heatmap</h3>
+        <p>Nutrient correlations.</p>
+        <div id="heatmap"></div>
+      </div>
+
+      <div class="card">
+        <h3>Pie Chart</h3>
+        <p>Recipe distribution by diet type.</p>
+        <canvas id="pieChart"></canvas>
+      </div>
+    </section>
+
+    <h2>Filters and Data Interaction</h2>
+    <div class="filters">
+      <input id="searchInput" type="text" placeholder="Search by Diet Type">
+      <select id="dietFilter">
+        <option value="All">All Diet Types</option>
+      </select>
+    </div>
+
+    <h2>API Data Interaction</h2>
+    <div class="buttons">
+      <button onclick="loadData()">Get Nutritional Insights</button>
+      <button class="green" onclick="showRecipeMessage()">Get Recipes</button>
+      <button class="purple" onclick="showClusterMessage()">Get Clusters</button>
+    </div>
+
+    <h2>Metadata</h2>
+    <p id="records">Total Records: -</p>
+    <p id="execution">Function Execution Time: -</p>
+
+    <h2>Pagination</h2>
+    <div class="pagination">
+      <button class="page-btn">Previous</button>
+      <button class="active">1</button>
+      <button class="page-btn">2</button>
+      <button class="page-btn">Next</button>
+    </div>
+  </main>
+
+  <footer>
+    © 2025 Nutritional Insights. All Rights Reserved.
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
