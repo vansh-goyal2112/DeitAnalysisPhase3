@@ -1,3 +1,4 @@
+
 import bcrypt
 import jwt
 import uuid
@@ -16,6 +17,7 @@ import json
 import os
 import time
 import logging
+import requests
 from azure.storage.blob import BlobServiceClient, ContentSettings
 
 
