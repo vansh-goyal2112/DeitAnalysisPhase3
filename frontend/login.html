@@ -177,9 +177,8 @@
     document
       .getElementById("githubOAuthButton")
       .addEventListener("click", () => {
-        alert(
-          "GitHub OAuth will be connected in the next milestone."
-        );
+        window.location.href =
+          `${AUTH_API_BASE}/github-login`;
       });
   </script>
 

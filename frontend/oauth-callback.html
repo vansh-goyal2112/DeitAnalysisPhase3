@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Completing GitHub Login</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="auth-body">
+
+  <main class="auth-page">
+
+    <section class="auth-card">
+
+      <div class="auth-logo">
+        <span>NI</span>
+      </div>
+
+      <h1>Completing Login</h1>
+
+      <p
+        id="oauthStatus"
+        class="auth-description"
+      >
+        Verifying your GitHub account...
+      </p>
+
+    </section>
+
+  </main>
+
+  <script src="auth.js"></script>
+
+  <script>
+    const oauthStatus =
+      document.getElementById("oauthStatus");
+
+    const hashParameters =
+      new URLSearchParams(
+        window.location.hash.substring(1)
+      );
+
+    const token =
+      hashParameters.get("token");
+
+    if (!token) {
+      oauthStatus.textContent =
+        "GitHub login could not be completed.";
+
+      setTimeout(() => {
+        window.location.href =
+          "login.html";
+      }, 1800);
+
+    } else {
+      localStorage.setItem(
+        TOKEN_STORAGE_KEY,
+        token
+      );
+
+      verifyCurrentUser()
+        .then(user => {
+          if (!user) {
+            throw new Error(
+              "Unable to verify the GitHub user."
+            );
+          }
+
+          oauthStatus.textContent =
+            "GitHub login successful. Redirecting...";
+
+          window.history.replaceState(
+            {},
+            document.title,
+            "oauth-callback.html"
+          );
+
+          setTimeout(() => {
+            window.location.href =
+              "index.html";
+          }, 700);
+        })
+        .catch(() => {
+          clearAuthentication();
+
+          oauthStatus.textContent =
+            "GitHub login failed.";
+
+          setTimeout(() => {
+            window.location.href =
+              "login.html";
+          }, 1800);
+        });
+    }
+  </script>
+
+</body>
+
+</html>

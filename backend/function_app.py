@@ -7,6 +7,8 @@ from datetime import datetime, timedelta, timezone
 from azure.cosmos import CosmosClient
 from azure.cosmos.exceptions import CosmosResourceNotFoundError
 
+from urllib.parse import urlencode
+
 import azure.functions as func
 import pandas as pd
 import io
@@ -1013,6 +1015,244 @@ def login_user(
         )
     
 @app.route(
+    route="github-callback",
+    methods=["GET"]
+)
+def github_callback(
+    req: func.HttpRequest
+) -> func.HttpResponse:
+    """
+    Exchange the GitHub authorization code for a user
+    token, retrieve the profile, store the user in Cosmos
+    DB, and redirect back to the frontend with our JWT.
+    """
+
+    frontend_url = os.environ[
+        "FRONTEND_URL"
+    ].rstrip("/")
+
+    error = req.params.get("error")
+
+    if error:
+        return redirect_response(
+            f"{frontend_url}/login.html"
+            "?oauthError=github_denied"
+        )
+
+    code = req.params.get("code", "")
+    state = req.params.get("state", "")
+
+    if not code or not state:
+        return redirect_response(
+            f"{frontend_url}/login.html"
+            "?oauthError=missing_callback_data"
+        )
+
+    if not verify_oauth_state(state):
+        return redirect_response(
+            f"{frontend_url}/login.html"
+            "?oauthError=invalid_state"
+        )
+
+    try:
+        token_response = requests.post(
+            "https://github.com/login/oauth/access_token",
+            headers={
+                "Accept": "application/json"
+            },
+            data={
+                "client_id": os.environ[
+                    "GITHUB_CLIENT_ID"
+                ],
+                "client_secret": os.environ[
+                    "GITHUB_CLIENT_SECRET"
+                ],
+                "code": code,
+                "redirect_uri": os.environ[
+                    "GITHUB_CALLBACK_URL"
+                ]
+            },
+            timeout=15
+        )
+
+        token_response.raise_for_status()
+
+        token_data = token_response.json()
+
+        github_access_token = token_data.get(
+            "access_token"
+        )
+
+        if not github_access_token:
+            raise ValueError(
+                "GitHub did not return an access token."
+            )
+
+        github_headers = {
+            "Accept": (
+                "application/vnd.github+json"
+            ),
+            "Authorization": (
+                f"Bearer {github_access_token}"
+            ),
+            "X-GitHub-Api-Version": (
+                "2022-11-28"
+            )
+        }
+
+        user_response = requests.get(
+            "https://api.github.com/user",
+            headers=github_headers,
+            timeout=15
+        )
+
+        user_response.raise_for_status()
+
+        github_user = user_response.json()
+
+        github_email = github_user.get("email")
+
+        if not github_email:
+            emails_response = requests.get(
+                "https://api.github.com/user/emails",
+                headers=github_headers,
+                timeout=15
+            )
+
+            emails_response.raise_for_status()
+
+            email_items = emails_response.json()
+
+            verified_primary_email = next(
+                (
+                    item["email"]
+                    for item in email_items
+                    if item.get("primary")
+                    and item.get("verified")
+                ),
+                None
+            )
+
+            verified_email = next(
+                (
+                    item["email"]
+                    for item in email_items
+                    if item.get("verified")
+                ),
+                None
+            )
+
+            github_email = (
+                verified_primary_email
+                or verified_email
+            )
+
+        if not github_email:
+            raise ValueError(
+                "No verified GitHub email was available."
+            )
+
+        email = normalize_email(
+            github_email
+        )
+
+        github_id = str(
+            github_user["id"]
+        )
+
+        display_name = (
+            github_user.get("name")
+            or github_user.get("login")
+            or "GitHub User"
+        )
+
+        existing_user = find_user_by_email(
+            email
+        )
+
+        now = datetime.now(
+            timezone.utc
+        ).isoformat()
+
+        users_container = get_users_container()
+
+        if existing_user:
+            existing_user["name"] = (
+                display_name
+            )
+
+            existing_user["provider"] = (
+                "github"
+            )
+
+            existing_user["githubId"] = (
+                github_id
+            )
+
+            existing_user["githubLogin"] = (
+                github_user.get("login")
+            )
+
+            existing_user["avatarUrl"] = (
+                github_user.get("avatar_url")
+            )
+
+            existing_user["updatedAt"] = now
+
+            user_document = (
+                users_container.replace_item(
+                    item=existing_user["id"],
+                    body=existing_user
+                )
+            )
+
+        else:
+            user_document = {
+                "id": str(uuid.uuid4()),
+                "name": display_name,
+                "email": email,
+                "provider": "github",
+                "githubId": github_id,
+                "githubLogin": (
+                    github_user.get("login")
+                ),
+                "avatarUrl": (
+                    github_user.get("avatar_url")
+                ),
+                "createdAt": now,
+                "updatedAt": now
+            }
+
+            user_document = (
+                users_container.create_item(
+                    body=user_document
+                )
+            )
+
+        dashboard_token = create_access_token(
+            user_document
+        )
+
+        redirect_url = (
+            f"{frontend_url}/oauth-callback.html"
+            f"#token={dashboard_token}"
+        )
+
+        return redirect_response(
+            redirect_url
+        )
+
+    except Exception:
+        logging.exception(
+            "GitHub OAuth callback failed."
+        )
+
+        return redirect_response(
+            f"{frontend_url}/login.html"
+            "?oauthError=github_login_failed"
+        )
+    
+@app.route(
     route="me",
     methods=["GET"]
 )
@@ -1075,4 +1315,108 @@ def get_current_user(
                 )
             },
             401
+        )
+def create_oauth_state() -> str:
+    """
+    Create a short-lived signed state token used to protect
+    the GitHub OAuth callback against forged requests.
+    """
+
+    jwt_secret = os.environ["JWT_SECRET"]
+    now = datetime.now(timezone.utc)
+
+    payload = {
+        "purpose": "github-oauth",
+        "nonce": str(uuid.uuid4()),
+        "iat": now,
+        "exp": now + timedelta(minutes=10)
+    }
+
+    return jwt.encode(
+        payload,
+        jwt_secret,
+        algorithm="HS256"
+    )
+
+
+def verify_oauth_state(state: str) -> bool:
+    try:
+        payload = jwt.decode(
+            state,
+            os.environ["JWT_SECRET"],
+            algorithms=["HS256"]
+        )
+
+        return (
+            payload.get("purpose")
+            == "github-oauth"
+        )
+
+    except jwt.InvalidTokenError:
+        return False
+
+
+def redirect_response(
+    location: str
+) -> func.HttpResponse:
+    return func.HttpResponse(
+        status_code=302,
+        headers={
+            "Location": location,
+            "Cache-Control": "no-store"
+        }
+    )
+
+@app.route(
+    route="github-login",
+    methods=["GET"]
+)
+def github_login(
+    req: func.HttpRequest
+) -> func.HttpResponse:
+    """
+    Redirect the browser to GitHub's OAuth authorization page.
+    """
+
+    try:
+        client_id = os.environ[
+            "GITHUB_CLIENT_ID"
+        ]
+
+        callback_url = os.environ[
+            "GITHUB_CALLBACK_URL"
+        ]
+
+        state = create_oauth_state()
+
+        authorization_parameters = {
+            "client_id": client_id,
+            "redirect_uri": callback_url,
+            "scope": "read:user user:email",
+            "state": state,
+            "allow_signup": "true"
+        }
+
+        authorization_url = (
+            "https://github.com/login/oauth/authorize?"
+            + urlencode(authorization_parameters)
+        )
+
+        return redirect_response(
+            authorization_url
+        )
+
+    except Exception as error:
+        logging.exception(
+            "Unable to start GitHub OAuth login."
+        )
+
+        return json_response(
+            {
+                "error": str(error),
+                "message": (
+                    "Unable to start GitHub login."
+                )
+            },
+            500
         )
