@@ -490,3 +490,20 @@ footer {
 .auth-switch a:hover {
   text-decoration: underline;
 }
+
+.github-login-link {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border-radius: 5px;
+  background-color: #111827;
+  color: white;
+  text-align: center;
+  text-decoration: none;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.github-login-link:hover {
+  opacity: 0.92;
+}
