@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Login - Nutritional Insights</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="auth-body">
+
+  <main class="auth-page">
+
+    <section class="auth-card">
+
+      <div class="auth-logo">
+        <span>NI</span>
+      </div>
+
+      <h1>Nutritional Insights</h1>
+
+      <p class="auth-description">
+        Sign in to access the Azure Cloud Dashboard.
+      </p>
+
+      <form id="loginForm">
+
+        <div class="form-group">
+          <label for="loginEmail">
+            Email Address
+          </label>
+
+          <input
+            id="loginEmail"
+            name="email"
+            type="email"
+            placeholder="Enter your email"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">
+            Password
+          </label>
+
+          <input
+            id="loginPassword"
+            name="password"
+            type="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          >
+        </div>
+
+        <p
+          id="loginMessage"
+          class="form-message"
+          aria-live="polite"
+        ></p>
+
+        <button
+          id="loginSubmitButton"
+          class="auth-submit-button"
+          type="submit"
+        >
+          Sign In
+        </button>
+
+      </form>
+
+      <div class="auth-divider">
+        <span>OR</span>
+      </div>
+
+      <button
+        id="githubOAuthButton"
+        class="oauth-button github-oauth-button"
+        type="button"
+      >
+        Continue with GitHub
+      </button>
+
+      <p class="auth-switch">
+        Do not have an account?
+
+        <a href="register.html">
+          Create Account
+        </a>
+      </p>
+
+    </section>
+
+  </main>
+
+  <script src="auth.js"></script>
+
+  <script>
+    protectDashboard();
+
+    const loginForm =
+      document.getElementById("loginForm");
+
+    const loginMessage =
+      document.getElementById("loginMessage");
+
+    const loginSubmitButton =
+      document.getElementById(
+        "loginSubmitButton"
+      );
+
+    loginForm.addEventListener(
+      "submit",
+      async event => {
+        event.preventDefault();
+
+        loginMessage.textContent = "";
+        loginMessage.className =
+          "form-message";
+
+        const email =
+          document
+            .getElementById("loginEmail")
+            .value
+            .trim();
+
+        const password =
+          document
+            .getElementById("loginPassword")
+            .value;
+
+        loginSubmitButton.disabled = true;
+        loginSubmitButton.textContent =
+          "Signing In...";
+
+        try {
+          await loginUser(
+            email,
+            password
+          );
+
+          loginMessage.textContent =
+            "Login successful. Redirecting...";
+
+          loginMessage.classList.add(
+            "success-message"
+          );
+
+          window.location.href =
+            "index.html";
+
+        } catch (error) {
+          loginMessage.textContent =
+            error.message;
+
+          loginMessage.classList.add(
+            "error-message"
+          );
+
+        } finally {
+          loginSubmitButton.disabled = false;
+          loginSubmitButton.textContent =
+            "Sign In";
+        }
+      }
+    );
+
+    document
+      .getElementById("githubOAuthButton")
+      .addEventListener("click", () => {
+        alert(
+          "GitHub OAuth will be connected in the next milestone."
+        );
+      });
+  </script>
+
+</body>
+
+</html>

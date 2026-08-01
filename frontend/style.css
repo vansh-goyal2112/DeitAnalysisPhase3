@@ -354,3 +354,139 @@ footer {
     flex-wrap: wrap;
   }
 }
+.auth-body {
+  min-height: 100vh;
+  background:
+    linear-gradient(
+      135deg,
+      #0f172a,
+      #1d4ed8
+    );
+}
+
+.auth-page {
+  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+  padding: 30px 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.auth-card {
+  width: min(100%, 430px);
+  background-color: white;
+  padding: 32px;
+  border-radius: 14px;
+  box-shadow:
+    0 20px 45px
+    rgba(0, 0, 0, 0.25);
+}
+
+.auth-card h1 {
+  margin: 14px 0 8px;
+  text-align: center;
+  font-size: 26px;
+}
+
+.auth-description {
+  margin: 0 0 24px;
+  text-align: center;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.auth-logo {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 14px;
+  background-color: #2563eb;
+  color: white;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.form-group input {
+  width: 100%;
+}
+
+.auth-submit-button {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px;
+  font-weight: bold;
+}
+
+.form-message {
+  min-height: 20px;
+  margin: 10px 0;
+  font-size: 13px;
+  text-align: center;
+}
+
+.error-message {
+  color: #dc2626;
+}
+
+.success-message {
+  color: #059669;
+}
+
+.auth-divider {
+  margin: 22px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: #e2e8f0;
+}
+
+.oauth-button {
+  width: 100%;
+  padding: 12px;
+}
+
+.github-oauth-button {
+  background-color: #111827;
+}
+
+.auth-switch {
+  margin: 22px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: #475569;
+}
+
+.auth-switch a {
+  color: #2563eb;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}

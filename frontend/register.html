@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Register - Nutritional Insights</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="auth-body">
+
+  <main class="auth-page">
+
+    <section class="auth-card">
+
+      <div class="auth-logo">
+        <span>NI</span>
+      </div>
+
+      <h1>Create Account</h1>
+
+      <p class="auth-description">
+        Register to access the nutritional dashboard.
+      </p>
+
+      <form id="registerForm">
+
+        <div class="form-group">
+          <label for="registerName">
+            Full Name
+          </label>
+
+          <input
+            id="registerName"
+            name="name"
+            type="text"
+            placeholder="Enter your full name"
+            autocomplete="name"
+            minlength="2"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="registerEmail">
+            Email Address
+          </label>
+
+          <input
+            id="registerEmail"
+            name="email"
+            type="email"
+            placeholder="Enter your email"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="registerPassword">
+            Password
+          </label>
+
+          <input
+            id="registerPassword"
+            name="password"
+            type="password"
+            placeholder="Minimum 8 characters"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">
+            Confirm Password
+          </label>
+
+          <input
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            placeholder="Enter your password again"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          >
+        </div>
+
+        <p
+          id="registerMessage"
+          class="form-message"
+          aria-live="polite"
+        ></p>
+
+        <button
+          id="registerSubmitButton"
+          class="auth-submit-button"
+          type="submit"
+        >
+          Create Account
+        </button>
+
+      </form>
+
+      <p class="auth-switch">
+        Already have an account?
+
+        <a href="login.html">
+          Sign In
+        </a>
+      </p>
+
+    </section>
+
+  </main>
+
+  <script src="auth.js"></script>
+
+  <script>
+    protectDashboard();
+
+    const registerForm =
+      document.getElementById(
+        "registerForm"
+      );
+
+    const registerMessage =
+      document.getElementById(
+        "registerMessage"
+      );
+
+    const registerSubmitButton =
+      document.getElementById(
+        "registerSubmitButton"
+      );
+
+    registerForm.addEventListener(
+      "submit",
+      async event => {
+        event.preventDefault();
+
+        registerMessage.textContent = "";
+        registerMessage.className =
+          "form-message";
+
+        const name =
+          document
+            .getElementById("registerName")
+            .value
+            .trim();
+
+        const email =
+          document
+            .getElementById("registerEmail")
+            .value
+            .trim();
+
+        const password =
+          document
+            .getElementById("registerPassword")
+            .value;
+
+        const confirmPassword =
+          document
+            .getElementById("confirmPassword")
+            .value;
+
+        if (password !== confirmPassword) {
+          registerMessage.textContent =
+            "Passwords do not match.";
+
+          registerMessage.classList.add(
+            "error-message"
+          );
+
+          return;
+        }
+
+        registerSubmitButton.disabled = true;
+
+        registerSubmitButton.textContent =
+          "Creating Account...";
+
+        try {
+          await registerUser(
+            name,
+            email,
+            password
+          );
+
+          registerMessage.textContent =
+            "Account created successfully.";
+
+          registerMessage.classList.add(
+            "success-message"
+          );
+
+          window.location.href =
+            "index.html";
+
+        } catch (error) {
+          registerMessage.textContent =
+            error.message;
+
+          registerMessage.classList.add(
+            "error-message"
+          );
+
+        } finally {
+          registerSubmitButton.disabled =
+            false;
+
+          registerSubmitButton.textContent =
+            "Create Account";
+        }
+      }
+    );
+  </script>
+
+</body>
+
+</html>

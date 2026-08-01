@@ -4,19 +4,66 @@ const API_URL =
 const RECIPES_API_URL =
   "https://dietanalysisfunctionvansh-etefbqh7d9dfcyb9.canadacentral-01.azurewebsites.net/api/recipes";
 
-let barChart;
-let pieChart;
-let scatterChart;
+let barChart = null;
+let pieChart = null;
+let scatterChart = null;
 
 let currentPage = 1;
-const pageSize = 5;
 let totalPages = 1;
+
+const pageSize = 5;
+
+
+/* =========================================================
+   GENERAL HELPERS
+========================================================= */
+
+function getElement(elementId) {
+  return document.getElementById(elementId);
+}
+
+
+function setElementText(elementId, value) {
+  const element = getElement(elementId);
+
+  if (element) {
+    element.textContent = value;
+  }
+}
+
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+
+function formatDateTime(value) {
+  if (!value) {
+    return "-";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return date.toLocaleString();
+}
+
 
 /* =========================================================
    DASHBOARD INSIGHTS
 ========================================================= */
 
 async function loadData() {
+  setElementText("cacheStatus", "Loading...");
+
   try {
     const response = await fetch(API_URL);
 
@@ -34,70 +81,83 @@ async function loadData() {
     showPieChart(data.pieChart);
     showScatterChart(data.scatterPlot);
     showHeatmap(data.heatmap);
+
   } catch (error) {
-    console.error("Unable to load nutritional insights:", error);
+    console.error(
+      "Unable to load nutritional insights:",
+      error
+    );
 
-    document.getElementById("records").innerText =
-      "Unable to load";
-
-    document.getElementById("execution").innerText =
-      "Unable to load";
-
-    document.getElementById("cacheStatus").innerText =
-      "Error";
-
-    document.getElementById("cacheGeneratedAt").innerText =
-      "Unable to load";
+    setElementText("records", "Unable to load");
+    setElementText("execution", "Unable to load");
+    setElementText("cacheStatus", "Error");
+    setElementText(
+      "cacheGeneratedAt",
+      "Unable to load"
+    );
   }
 }
+
 
 function updateMetadata(data) {
-  document.getElementById("records").innerText =
-    data.totalRecords ?? "-";
+  setElementText(
+    "records",
+    data.totalRecords ?? "-"
+  );
 
-  document.getElementById("execution").innerText =
-    `${data.requestTimeSeconds ?? data.executionTime ?? "-"} seconds`;
+  const requestTime =
+    data.requestTimeSeconds ??
+    data.executionTime ??
+    "-";
 
-  document.getElementById("cacheStatus").innerText =
-    data.cacheStatus ?? "-";
-
-  document.getElementById("cacheGeneratedAt").innerText =
-    formatDateTime(data.cacheGeneratedAt);
-}
-
-function formatDateTime(value) {
-  if (!value) {
-    return "-";
+  if (
+    typeof requestTime === "string" &&
+    requestTime.includes("seconds")
+  ) {
+    setElementText(
+      "execution",
+      requestTime
+    );
+  } else {
+    setElementText(
+      "execution",
+      `${requestTime} seconds`
+    );
   }
 
-  const date = new Date(value);
+  setElementText(
+    "cacheStatus",
+    data.cacheStatus ?? "-"
+  );
 
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return date.toLocaleString();
+  setElementText(
+    "cacheGeneratedAt",
+    formatDateTime(data.cacheGeneratedAt)
+  );
 }
+
 
 /* =========================================================
-   CHARTS
+   BAR CHART
 ========================================================= */
 
 function showBarChart(chartData) {
-  if (!chartData) {
+  const canvas = getElement("barChart");
+
+  if (!canvas || !chartData) {
     return;
   }
-
-  const ctx = document.getElementById("barChart");
 
   if (barChart) {
     barChart.destroy();
   }
 
-  barChart = new Chart(ctx, {
+  barChart = new Chart(canvas, {
     type: "bar",
+
     data: {
       labels: chartData.labels,
+
       datasets: [
         {
           label: "Protein",
@@ -113,54 +173,100 @@ function showBarChart(chartData) {
         }
       ]
     },
+
     options: {
       responsive: true,
-      maintainAspectRatio: false
+      maintainAspectRatio: false,
+
+      plugins: {
+        legend: {
+          position: "top"
+        }
+      },
+
+      scales: {
+        x: {
+          title: {
+            display: true,
+            text: "Diet Type"
+          }
+        },
+
+        y: {
+          beginAtZero: true,
+
+          title: {
+            display: true,
+            text: "Average Macronutrients (g)"
+          }
+        }
+      }
     }
   });
 }
 
+
+/* =========================================================
+   PIE CHART
+========================================================= */
+
 function showPieChart(chartData) {
-  if (!chartData) {
+  const canvas = getElement("pieChart");
+
+  if (!canvas || !chartData) {
     return;
   }
-
-  const ctx = document.getElementById("pieChart");
 
   if (pieChart) {
     pieChart.destroy();
   }
 
-  pieChart = new Chart(ctx, {
+  pieChart = new Chart(canvas, {
     type: "pie",
+
     data: {
       labels: chartData.labels,
+
       datasets: [
         {
+          label: "Recipes",
           data: chartData.values
         }
       ]
     },
+
     options: {
       responsive: true,
-      maintainAspectRatio: false
+      maintainAspectRatio: false,
+
+      plugins: {
+        legend: {
+          position: "bottom"
+        }
+      }
     }
   });
 }
 
+
+/* =========================================================
+   SCATTER CHART
+========================================================= */
+
 function showScatterChart(chartData) {
-  if (!chartData) {
+  const canvas = getElement("scatterChart");
+
+  if (!canvas || !chartData) {
     return;
   }
-
-  const ctx = document.getElementById("scatterChart");
 
   if (scatterChart) {
     scatterChart.destroy();
   }
 
-  scatterChart = new Chart(ctx, {
+  scatterChart = new Chart(canvas, {
     type: "scatter",
+
     data: {
       datasets: [
         {
@@ -169,10 +275,12 @@ function showScatterChart(chartData) {
         }
       ]
     },
+
     options: {
       responsive: true,
       maintainAspectRatio: false,
       parsing: false,
+
       scales: {
         x: {
           title: {
@@ -180,10 +288,38 @@ function showScatterChart(chartData) {
             text: "Carbohydrates (g)"
           }
         },
+
         y: {
           title: {
             display: true,
             text: "Protein (g)"
+          }
+        }
+      },
+
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label(context) {
+              const point = context.raw;
+
+              const recipe =
+                point.recipe
+                  ? `Recipe: ${point.recipe}`
+                  : "";
+
+              const dietType =
+                point.dietType
+                  ? `Diet: ${point.dietType}`
+                  : "";
+
+              return [
+                recipe,
+                dietType,
+                `Carbs: ${point.x}g`,
+                `Protein: ${point.y}g`
+              ].filter(Boolean);
+            }
           }
         }
       }
@@ -191,65 +327,98 @@ function showScatterChart(chartData) {
   });
 }
 
+
+/* =========================================================
+   HEATMAP
+========================================================= */
+
 function showHeatmap(heatmapData) {
-  const container = document.getElementById("heatmap");
+  const container = getElement("heatmap");
+
+  if (!container) {
+    return;
+  }
 
   if (!heatmapData) {
-    container.innerHTML = "<p>No heatmap data available.</p>";
+    container.innerHTML =
+      "<p>No heatmap data is available.</p>";
+
     return;
   }
 
   let html = "<table>";
-  html += "<tr><th></th>";
+
+  html += "<thead>";
+  html += "<tr>";
+  html += "<th>Nutrient</th>";
 
   heatmapData.labels.forEach(label => {
-    html += `<th>${escapeHtml(label)}</th>`;
+    html += `
+      <th>${escapeHtml(label)}</th>
+    `;
   });
 
   html += "</tr>";
+  html += "</thead>";
 
-  heatmapData.values.forEach((row, index) => {
-    html += `<tr><th>${escapeHtml(
-      heatmapData.labels[index]
-    )}</th>`;
+  html += "<tbody>";
 
-    row.forEach(value => {
-      html += `<td>${value}</td>`;
-    });
+  heatmapData.values.forEach(
+    (row, rowIndex) => {
+      html += "<tr>";
 
-    html += "</tr>";
-  });
+      html += `
+        <th>
+          ${escapeHtml(
+            heatmapData.labels[rowIndex]
+          )}
+        </th>
+      `;
 
+      row.forEach(value => {
+        html += `
+          <td>${value}</td>
+        `;
+      });
+
+      html += "</tr>";
+    }
+  );
+
+  html += "</tbody>";
   html += "</table>";
 
   container.innerHTML = html;
 }
-
 /* =========================================================
    RECIPE SEARCH
 ========================================================= */
 
 async function loadRecipes(page = 1) {
-  const searchInput =
-    document.getElementById("searchInput");
+  const searchInput = getElement("searchInput");
+  const dietFilter = getElement("dietFilter");
+  const searchStatus = getElement("searchStatus");
 
-  const dietFilter =
-    document.getElementById("dietFilter");
-
-  const searchStatus =
-    document.getElementById("searchStatus");
+  if (
+    !searchInput ||
+    !dietFilter ||
+    !searchStatus
+  ) {
+    return;
+  }
 
   const keyword = searchInput.value.trim();
   const dietType = dietFilter.value;
 
   const queryParams = new URLSearchParams({
-    dietType: dietType,
-    keyword: keyword,
-    page: page.toString(),
-    pageSize: pageSize.toString()
+    dietType,
+    keyword,
+    page: String(page),
+    pageSize: String(pageSize)
   });
 
-  searchStatus.innerText = "Loading recipes...";
+  searchStatus.textContent =
+    "Loading recipes...";
 
   try {
     const response = await fetch(
@@ -264,34 +433,52 @@ async function loadRecipes(page = 1) {
 
     const data = await response.json();
 
-    currentPage = data.page;
-    totalPages = data.totalPages;
+    currentPage =
+      Number(data.page) || 1;
+
+    totalPages =
+      Number(data.totalPages) || 1;
 
     fillRecipeDietDropdown(
-      data.availableDietTypes
+      data.availableDietTypes || []
     );
 
-    showRecipes(data.recipes);
+    showRecipes(
+      data.recipes || []
+    );
+
     updatePagination();
 
-    searchStatus.innerText =
-      `${data.totalRecords} recipe(s) found. ` +
-      `Showing page ${data.page} of ${data.totalPages}.`;
-  } catch (error) {
-    console.error("Recipe search failed:", error);
+    searchStatus.textContent =
+      `${data.totalRecords ?? 0} recipe(s) found. ` +
+      `Showing page ${currentPage} of ${totalPages}.`;
 
-    searchStatus.innerText =
+  } catch (error) {
+    console.error(
+      "Recipe search failed:",
+      error
+    );
+
+    searchStatus.textContent =
       "Unable to load recipes. Please try again.";
 
-    document.getElementById(
-      "recipeResults"
-    ).innerHTML = "";
+    const recipeResults =
+      getElement("recipeResults");
+
+    if (recipeResults) {
+      recipeResults.innerHTML = "";
+    }
   }
 }
 
+
 function fillRecipeDietDropdown(dietTypes) {
   const select =
-    document.getElementById("dietFilter");
+    getElement("dietFilter");
+
+  if (!select) {
+    return;
+  }
 
   const currentValue = select.value;
 
@@ -310,95 +497,175 @@ function fillRecipeDietDropdown(dietTypes) {
 
   const optionExists = Array
     .from(select.options)
-    .some(option => option.value === currentValue);
+    .some(
+      option =>
+        option.value === currentValue
+    );
 
   if (optionExists) {
     select.value = currentValue;
   }
 }
 
+
 function showRecipes(recipes) {
   const container =
-    document.getElementById("recipeResults");
+    getElement("recipeResults");
 
-  if (!recipes || recipes.length === 0) {
+  if (!container) {
+    return;
+  }
+
+  if (
+    !Array.isArray(recipes) ||
+    recipes.length === 0
+  ) {
     container.innerHTML = `
-      <div class="recipe-card">
-        <p>No recipes matched the selected filters.</p>
-      </div>
+      <article class="recipe-card">
+        <h3>No recipes found</h3>
+
+        <p>
+          No recipes matched the selected
+          diet type or search keyword.
+        </p>
+      </article>
     `;
 
     return;
   }
 
   container.innerHTML = recipes
-    .map(recipe => `
-      <article class="recipe-card">
-        <h3>${escapeHtml(recipe.recipeName)}</h3>
+    .map(recipe => {
+      const recipeName =
+        escapeHtml(
+          recipe.recipeName || "Unnamed Recipe"
+        );
 
-        <p>
-          <strong>Diet Type:</strong>
-          ${escapeHtml(recipe.dietType)}
-        </p>
+      const dietType =
+        escapeHtml(
+          recipe.dietType || "Unknown"
+        );
 
-        <p>
-          <strong>Cuisine:</strong>
-          ${escapeHtml(recipe.cuisineType)}
-        </p>
+      const cuisineType =
+        escapeHtml(
+          recipe.cuisineType || "Unknown"
+        );
 
-        <div class="recipe-macros">
-          <span>
-            Protein: ${recipe.protein}g
-          </span>
+      const protein =
+        Number(recipe.protein ?? 0);
 
-          <span>
-            Carbs: ${recipe.carbs}g
-          </span>
+      const carbs =
+        Number(recipe.carbs ?? 0);
 
-          <span>
-            Fat: ${recipe.fat}g
-          </span>
-        </div>
-      </article>
-    `)
+      const fat =
+        Number(recipe.fat ?? 0);
+
+      return `
+        <article class="recipe-card">
+          <h3>${recipeName}</h3>
+
+          <p>
+            <strong>Diet Type:</strong>
+            ${dietType}
+          </p>
+
+          <p>
+            <strong>Cuisine:</strong>
+            ${cuisineType}
+          </p>
+
+          <div class="recipe-macros">
+            <span>
+              Protein: ${protein}g
+            </span>
+
+            <span>
+              Carbs: ${carbs}g
+            </span>
+
+            <span>
+              Fat: ${fat}g
+            </span>
+          </div>
+        </article>
+      `;
+    })
     .join("");
 }
 
-function updatePagination() {
-  const previousButton =
-    document.getElementById("previousButton");
-
-  const nextButton =
-    document.getElementById("nextButton");
-
-  const pageInfo =
-    document.getElementById("pageInfo");
-
-  pageInfo.innerText =
-    `Page ${currentPage} of ${totalPages}`;
-
-  previousButton.disabled =
-    currentPage <= 1;
-
-  nextButton.disabled =
-    currentPage >= totalPages;
-}
 
 /* =========================================================
-   SECURITY HELPERS
+   PAGINATION
 ========================================================= */
 
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
+function updatePagination() {
+  const previousButton =
+    getElement("previousButton");
+
+  const nextButton =
+    getElement("nextButton");
+
+  const pageInfo =
+    getElement("pageInfo");
+
+  if (pageInfo) {
+    pageInfo.textContent =
+      `Page ${currentPage} of ${totalPages}`;
+  }
+
+  if (previousButton) {
+    previousButton.disabled =
+      currentPage <= 1;
+  }
+
+  if (nextButton) {
+    nextButton.disabled =
+      currentPage >= totalPages;
+  }
 }
 
+
+function goToPreviousPage() {
+  if (currentPage <= 1) {
+    return;
+  }
+
+  loadRecipes(currentPage - 1);
+}
+
+
+function goToNextPage() {
+  if (currentPage >= totalPages) {
+    return;
+  }
+
+  loadRecipes(currentPage + 1);
+}
+
+
+function resetRecipeFilters() {
+  const searchInput =
+    getElement("searchInput");
+
+  const dietFilter =
+    getElement("dietFilter");
+
+  if (searchInput) {
+    searchInput.value = "";
+  }
+
+  if (dietFilter) {
+    dietFilter.value = "All";
+  }
+
+  currentPage = 1;
+
+  loadRecipes(currentPage);
+}
+
+
 /* =========================================================
-   PLACEHOLDER ACTIONS
+   OPTIONAL DASHBOARD ACTIONS
 ========================================================= */
 
 function showClusterMessage() {
@@ -407,114 +674,193 @@ function showClusterMessage() {
   );
 }
 
+
 function showCleanupInformation() {
   alert(
-    "Cloud resources should only be removed after the project is graded."
+    "Cloud resources should only be removed after the project has been graded."
   );
 }
+
 
 function showAuthenticationMessage() {
   alert(
-    "Authentication will be connected in the next Phase 3 milestone."
+    "Authentication is handled through the login and registration pages."
+  );
+}
+/* =========================================================
+   SAFE EVENT LISTENER HELPER
+========================================================= */
+
+function addClickListener(
+  elementId,
+  handler
+) {
+  const element = getElement(elementId);
+
+  if (element) {
+    element.addEventListener(
+      "click",
+      handler
+    );
+  }
+}
+
+
+/* =========================================================
+   DASHBOARD EVENT LISTENERS
+========================================================= */
+
+addClickListener(
+  "refreshInsightsButton",
+  loadData
+);
+
+
+addClickListener(
+  "searchButton",
+  () => {
+    currentPage = 1;
+    loadRecipes(currentPage);
+  }
+);
+
+
+addClickListener(
+  "clearButton",
+  resetRecipeFilters
+);
+
+
+addClickListener(
+  "previousButton",
+  goToPreviousPage
+);
+
+
+addClickListener(
+  "nextButton",
+  goToNextPage
+);
+
+
+addClickListener(
+  "cleanupButton",
+  showCleanupInformation
+);
+
+
+addClickListener(
+  "emailLoginButton",
+  showAuthenticationMessage
+);
+
+
+addClickListener(
+  "googleLoginButton",
+  showAuthenticationMessage
+);
+
+
+addClickListener(
+  "githubLoginButton",
+  showAuthenticationMessage
+);
+
+
+const logoutButton =
+  getElement("logoutButton");
+
+if (logoutButton) {
+  logoutButton.addEventListener(
+    "click",
+    event => {
+      event.preventDefault();
+
+      if (
+        typeof logoutUser === "function"
+      ) {
+        logoutUser();
+      } else {
+        console.error(
+          "logoutUser() was not found. " +
+          "Make sure auth.js loads before script.js."
+        );
+      }
+    }
   );
 }
 
+
 /* =========================================================
-   EVENT LISTENERS
+   FILTER EVENT LISTENERS
 ========================================================= */
 
-document
-  .getElementById("searchButton")
-  .addEventListener("click", () => {
-    currentPage = 1;
-    loadRecipes(currentPage);
-  });
+const dietFilter =
+  getElement("dietFilter");
 
-document
-  .getElementById("clearButton")
-  .addEventListener("click", () => {
-    document.getElementById(
-      "searchInput"
-    ).value = "";
-
-    document.getElementById(
-      "dietFilter"
-    ).value = "All";
-
-    currentPage = 1;
-    loadRecipes(currentPage);
-  });
-
-document
-  .getElementById("previousButton")
-  .addEventListener("click", () => {
-    if (currentPage > 1) {
-      loadRecipes(currentPage - 1);
-    }
-  });
-
-document
-  .getElementById("nextButton")
-  .addEventListener("click", () => {
-    if (currentPage < totalPages) {
-      loadRecipes(currentPage + 1);
-    }
-  });
-
-document
-  .getElementById("dietFilter")
-  .addEventListener("change", () => {
-    currentPage = 1;
-    loadRecipes(currentPage);
-  });
-
-document
-  .getElementById("searchInput")
-  .addEventListener("keydown", event => {
-    if (event.key === "Enter") {
+if (dietFilter) {
+  dietFilter.addEventListener(
+    "change",
+    () => {
       currentPage = 1;
       loadRecipes(currentPage);
     }
-  });
-
-document
-  .getElementById("cleanupButton")
-  .addEventListener(
-    "click",
-    showCleanupInformation
   );
+}
 
-document
-  .getElementById("emailLoginButton")
-  .addEventListener(
-    "click",
-    showAuthenticationMessage
-  );
 
-document
-  .getElementById("googleLoginButton")
-  .addEventListener(
-    "click",
-    showAuthenticationMessage
-  );
+const searchInput =
+  getElement("searchInput");
 
-document
-  .getElementById("githubLoginButton")
-  .addEventListener(
-    "click",
-    showAuthenticationMessage
-  );
+if (searchInput) {
+  searchInput.addEventListener(
+    "keydown",
+    event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
 
-document
-  .getElementById("logoutButton")
-  .addEventListener(
-    "click",
-    showAuthenticationMessage
+        currentPage = 1;
+        loadRecipes(currentPage);
+      }
+    }
   );
+}
+
 
 /* =========================================================
-   INITIAL PAGE LOAD
+   PAGE INITIALIZATION
 ========================================================= */
 
-loadData();
-loadRecipes();
+async function initializeDashboard() {
+  try {
+    let accessAllowed = true;
+
+    if (
+      typeof protectDashboard === "function"
+    ) {
+      accessAllowed =
+        await protectDashboard();
+    }
+
+    if (!accessAllowed) {
+      return;
+    }
+
+    await Promise.all([
+      loadData(),
+      loadRecipes()
+    ]);
+
+  } catch (error) {
+    console.error(
+      "Dashboard initialization failed:",
+      error
+    );
+  }
+}
+
+
+document.addEventListener(
+  "DOMContentLoaded",
+  initializeDashboard
+);

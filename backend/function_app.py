@@ -1,3 +1,12 @@
+import bcrypt
+import jwt
+import uuid
+import re
+
+from datetime import datetime, timedelta, timezone
+from azure.cosmos import CosmosClient
+from azure.cosmos.exceptions import CosmosResourceNotFoundError
+
 import azure.functions as func
 import pandas as pd
 import io
@@ -187,6 +196,176 @@ def get_blob_service_client() -> BlobServiceClient:
         connection_string
     )
 
+def get_users_container():
+    """
+    Connect to the Cosmos DB Users container using
+    values stored in environment variables.
+    """
+
+    cosmos_endpoint = os.environ["COSMOS_ENDPOINT"]
+    cosmos_key = os.environ["COSMOS_KEY"]
+    database_name = os.environ.get(
+        "COSMOS_DATABASE",
+        "DietDashboardDB"
+    )
+    container_name = os.environ.get(
+        "COSMOS_USERS_CONTAINER",
+        "Users"
+    )
+
+    cosmos_client = CosmosClient(
+        cosmos_endpoint,
+        credential=cosmos_key
+    )
+
+    database = cosmos_client.get_database_client(
+        database_name
+    )
+
+    return database.get_container_client(
+        container_name
+    )
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
+def is_valid_email(email: str) -> bool:
+    email_pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+    return re.match(
+        email_pattern,
+        email
+    ) is not None
+
+
+def find_user_by_email(email: str):
+    """
+    Search for a user using email as the partition key.
+    """
+
+    users_container = get_users_container()
+
+    query = """
+        SELECT TOP 1 *
+        FROM users
+        WHERE users.email = @email
+    """
+
+    parameters = [
+        {
+            "name": "@email",
+            "value": email
+        }
+    ]
+
+    users = list(
+        users_container.query_items(
+            query=query,
+            parameters=parameters,
+            partition_key=email
+        )
+    )
+
+    if not users:
+        return None
+
+    return users[0]
+
+
+def hash_password(password: str) -> str:
+    """
+    Hash a password using bcrypt.
+    Only the generated hash is stored in Cosmos DB.
+    """
+
+    password_bytes = password.encode("utf-8")
+
+    hashed_password = bcrypt.hashpw(
+        password_bytes,
+        bcrypt.gensalt()
+    )
+
+    return hashed_password.decode("utf-8")
+
+
+def verify_password(
+    password: str,
+    stored_hash: str
+) -> bool:
+    try:
+        return bcrypt.checkpw(
+            password.encode("utf-8"),
+            stored_hash.encode("utf-8")
+        )
+    except (ValueError, TypeError):
+        return False
+
+
+def create_access_token(user: dict) -> str:
+    """
+    Create a JWT that expires after one hour.
+    """
+
+    jwt_secret = os.environ["JWT_SECRET"]
+
+    now = datetime.now(timezone.utc)
+
+    payload = {
+        "sub": user["id"],
+        "name": user["name"],
+        "email": user["email"],
+        "provider": user.get(
+            "provider",
+            "email"
+        ),
+        "iat": now,
+        "exp": now + timedelta(hours=1)
+    }
+
+    return jwt.encode(
+        payload,
+        jwt_secret,
+        algorithm="HS256"
+    )
+
+
+def decode_access_token(token: str) -> dict:
+    jwt_secret = os.environ["JWT_SECRET"]
+
+    return jwt.decode(
+        token,
+        jwt_secret,
+        algorithms=["HS256"]
+    )
+
+
+def get_bearer_token(
+    req: func.HttpRequest
+) -> str | None:
+    authorization_header = req.headers.get(
+        "Authorization",
+        ""
+    )
+
+    if not authorization_header.startswith(
+        "Bearer "
+    ):
+        return None
+
+    return authorization_header[7:].strip()
+
+
+def json_response(
+    body: dict,
+    status_code: int = 200
+) -> func.HttpResponse:
+    return func.HttpResponse(
+        json.dumps(body),
+        status_code=status_code,
+        mimetype="application/json"
+    )
 
 @app.function_name(name="process_diets_blob")
 @app.blob_trigger(
@@ -562,4 +741,338 @@ def get_recipes(
             }),
             status_code=500,
             mimetype="application/json"
+        )
+
+@app.route(
+    route="register",
+    methods=["POST"]
+)
+def register_user(
+    req: func.HttpRequest
+) -> func.HttpResponse:
+    """
+    Register a user using name, email, and password.
+    The plaintext password is never stored.
+    """
+
+    try:
+        try:
+            request_body = req.get_json()
+        except ValueError:
+            return json_response(
+                {
+                    "error": "Invalid JSON request."
+                },
+                400
+            )
+
+        name = str(
+            request_body.get("name", "")
+        ).strip()
+
+        email = normalize_email(
+            str(request_body.get("email", ""))
+        )
+
+        password = str(
+            request_body.get("password", "")
+        )
+
+        if len(name) < 2:
+            return json_response(
+                {
+                    "error": (
+                        "Name must contain at least "
+                        "2 characters."
+                    )
+                },
+                400
+            )
+
+        if not is_valid_email(email):
+            return json_response(
+                {
+                    "error": (
+                        "Enter a valid email address."
+                    )
+                },
+                400
+            )
+
+        if len(password) < 8:
+            return json_response(
+                {
+                    "error": (
+                        "Password must contain at least "
+                        "8 characters."
+                    )
+                },
+                400
+            )
+
+        if len(password.encode("utf-8")) > 72:
+            return json_response(
+                {
+                    "error": (
+                        "Password is too long. "
+                        "Use 72 bytes or fewer."
+                    )
+                },
+                400
+            )
+
+        existing_user = find_user_by_email(
+            email
+        )
+
+        if existing_user:
+            return json_response(
+                {
+                    "error": (
+                        "An account with this email "
+                        "already exists."
+                    )
+                },
+                409
+            )
+
+        password_hash = hash_password(
+            password
+        )
+
+        now = datetime.now(
+            timezone.utc
+        ).isoformat()
+
+        user_document = {
+            "id": str(uuid.uuid4()),
+            "name": name,
+            "email": email,
+            "passwordHash": password_hash,
+            "provider": "email",
+            "createdAt": now,
+            "updatedAt": now
+        }
+
+        users_container = get_users_container()
+
+        created_user = users_container.create_item(
+            body=user_document
+        )
+
+        access_token = create_access_token(
+            created_user
+        )
+
+        return json_response(
+            {
+                "message": (
+                    "Registration completed successfully."
+                ),
+                "token": access_token,
+                "user": {
+                    "id": created_user["id"],
+                    "name": created_user["name"],
+                    "email": created_user["email"],
+                    "provider": created_user["provider"]
+                }
+            },
+            201
+        )
+
+    except Exception as error:
+        logging.exception(
+            "User registration failed."
+        )
+
+        return json_response(
+            {
+                "error": str(error),
+                "message": (
+                    "Unable to register the user."
+                )
+            },
+            500
+        )
+
+@app.route(
+    route="login",
+    methods=["POST"]
+)
+def login_user(
+    req: func.HttpRequest
+) -> func.HttpResponse:
+    """
+    Authenticate an email/password user and return a JWT.
+    """
+
+    try:
+        try:
+            request_body = req.get_json()
+        except ValueError:
+            return json_response(
+                {
+                    "error": "Invalid JSON request."
+                },
+                400
+            )
+
+        email = normalize_email(
+            str(request_body.get("email", ""))
+        )
+
+        password = str(
+            request_body.get("password", "")
+        )
+
+        if not email or not password:
+            return json_response(
+                {
+                    "error": (
+                        "Email and password are required."
+                    )
+                },
+                400
+            )
+
+        user = find_user_by_email(
+            email
+        )
+
+        # Use the same generic message for both cases.
+        if not user:
+            return json_response(
+                {
+                    "error": (
+                        "Invalid email or password."
+                    )
+                },
+                401
+            )
+
+        if user.get("provider") != "email":
+            return json_response(
+                {
+                    "error": (
+                        "This account uses third-party login."
+                    )
+                },
+                400
+            )
+
+        stored_password_hash = user.get(
+            "passwordHash",
+            ""
+        )
+
+        password_matches = verify_password(
+            password,
+            stored_password_hash
+        )
+
+        if not password_matches:
+            return json_response(
+                {
+                    "error": (
+                        "Invalid email or password."
+                    )
+                },
+                401
+            )
+
+        access_token = create_access_token(
+            user
+        )
+
+        return json_response(
+            {
+                "message": "Login successful.",
+                "token": access_token,
+                "user": {
+                    "id": user["id"],
+                    "name": user["name"],
+                    "email": user["email"],
+                    "provider": user["provider"]
+                }
+            }
+        )
+
+    except Exception as error:
+        logging.exception(
+            "User login failed."
+        )
+
+        return json_response(
+            {
+                "error": str(error),
+                "message": (
+                    "Unable to complete login."
+                )
+            },
+            500
+        )
+    
+@app.route(
+    route="me",
+    methods=["GET"]
+)
+def get_current_user(
+    req: func.HttpRequest
+) -> func.HttpResponse:
+    """
+    Validate the Authorization bearer token and return
+    the logged-in user's profile.
+    """
+
+    token = get_bearer_token(
+        req
+    )
+
+    if not token:
+        return json_response(
+            {
+                "error": (
+                    "Authorization token is required."
+                )
+            },
+            401
+        )
+
+    try:
+        payload = decode_access_token(
+            token
+        )
+
+        return json_response(
+            {
+                "user": {
+                    "id": payload["sub"],
+                    "name": payload["name"],
+                    "email": payload["email"],
+                    "provider": payload.get(
+                        "provider",
+                        "email"
+                    )
+                }
+            }
+        )
+
+    except jwt.ExpiredSignatureError:
+        return json_response(
+            {
+                "error": (
+                    "Your login session has expired."
+                )
+            },
+            401
+        )
+
+    except jwt.InvalidTokenError:
+        return json_response(
+            {
+                "error": (
+                    "The authentication token is invalid."
+                )
+            },
+            401
         )
