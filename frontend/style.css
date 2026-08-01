@@ -1,67 +1,177 @@
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background-color: #f1f1f3;
-  color: black;
+  background-color: #f1f5f9;
+  color: #0f172a;
 }
 
 header {
   background-color: #2563eb;
   color: white;
-  padding: 14px 24px;
+  padding: 16px 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.header-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
 }
 
 header h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 24px;
+}
+
+.header-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#loggedInUser {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.logout-button {
+  background-color: #dc2626;
 }
 
 main {
-  width: 80%;
-  margin: 20px auto;
+  width: min(92%, 1200px);
+  margin: 24px auto;
+}
+
+section {
+  margin-bottom: 28px;
 }
 
 h2 {
-  font-size: 18px;
-  margin-top: 22px;
+  margin: 0 0 14px;
+  font-size: 20px;
 }
 
 .chart-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
 .card {
   background-color: white;
-  height: 260px;
-  padding: 14px;
-  border-radius: 6px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+  min-height: 320px;
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
 }
 
 .card h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .card p {
-  font-size: 11px;
-  margin-top: 5px;
+  margin: 6px 0 14px;
+  font-size: 13px;
+  color: #475569;
 }
 
-canvas {
-  max-height: 200px;
+.card canvas {
+  width: 100% !important;
+  height: 235px !important;
+}
+
+#heatmap {
+  overflow-x: auto;
+}
+
+#heatmap table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+  background-color: white;
+}
+
+#heatmap th,
+#heatmap td {
+  border: 1px solid #cbd5e1;
+  padding: 10px;
+  text-align: center;
+}
+
+#heatmap th {
+  background-color: #eff6ff;
+}
+
+.metadata-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.metadata-card {
+  background-color: white;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.07);
+}
+
+.metadata-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.metadata-card strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
 }
 
 .filters {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
-input, select {
-  padding: 9px;
-  border: 1px solid #d1d5db;
+input,
+select {
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background-color: white;
+  font-size: 14px;
+}
+
+input:focus,
+select:focus {
+  outline: 2px solid #93c5fd;
+  border-color: #2563eb;
+}
+
+.filters input {
+  flex: 1;
+  min-width: 230px;
+}
+
+.filters select {
+  min-width: 170px;
 }
 
 button {
@@ -69,8 +179,29 @@ button {
   padding: 10px 16px;
   background-color: #2563eb;
   color: white;
-  border-radius: 4px;
+  border-radius: 5px;
   cursor: pointer;
+  font-size: 14px;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    background-color 0.15s ease;
+}
+
+button:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+button:disabled {
+  background-color: #94a3b8;
+  cursor: not-allowed;
+  transform: none;
+  opacity: 1;
+}
+
+.secondary-button {
+  background-color: #64748b;
 }
 
 .green {
@@ -81,31 +212,93 @@ button {
   background-color: #7c3aed;
 }
 
+.google-button {
+  background-color: #ea4335;
+}
+
+.github-button {
+  background-color: #111827;
+}
+
+.danger-button {
+  background-color: #dc2626;
+}
+
+#searchStatus {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: #475569;
+}
+
+.recipe-results {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.recipe-card {
+  background-color: white;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+
+.recipe-card h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.recipe-card p {
+  margin: 5px 0;
+  font-size: 13px;
+}
+
+.recipe-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #1e3a8a;
+}
+
 .pagination {
-  text-align: center;
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
 }
 
-.pagination button {
-  background-color: #d1d5db;
-  color: black;
-  padding: 8px 10px;
-}
-
-.pagination .active {
+.page-button {
   background-color: #2563eb;
-  color: white;
 }
 
-#heatmap table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 20px;
-}
-
-#heatmap th, #heatmap td {
-  border: 1px solid #ccc;
-  padding: 10px;
+#pageInfo {
+  min-width: 110px;
   text-align: center;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.security-card {
+  background-color: white;
+  padding: 18px;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+
+.security-card p {
+  margin: 8px 0;
+  line-height: 1.5;
 }
 
 footer {
@@ -113,6 +306,51 @@ footer {
   background-color: #2563eb;
   color: white;
   text-align: center;
-  padding: 15px;
+  padding: 16px;
   font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .chart-grid,
+  .metadata-grid,
+  .recipe-results {
+    grid-template-columns: 1fr;
+  }
+
+  .header-content {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .user-area {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 600px) {
+  header {
+    padding: 14px 16px;
+  }
+
+  main {
+    width: 94%;
+  }
+
+  .filters,
+  .buttons {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filters input,
+  .filters select,
+  .filters button,
+  .buttons button {
+    width: 100%;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+  }
 }

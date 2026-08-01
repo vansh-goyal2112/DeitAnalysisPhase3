@@ -1,77 +1,350 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
   <title>Nutritional Insights</title>
+
   <link rel="stylesheet" href="style.css">
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
 
   <header>
-    <h1>Nutritional Insights</h1>
+    <div class="header-content">
+      <div>
+        <h1>Nutritional Insights</h1>
+        <p class="header-subtitle">
+          Azure Cloud Dashboard
+        </p>
+      </div>
+
+      <div class="user-area">
+        <span id="loggedInUser">
+          Guest User
+        </span>
+
+        <button
+          id="logoutButton"
+          class="logout-button"
+          type="button"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
   </header>
 
   <main>
-    <h2>Explore Nutritional Insights</h2>
 
-    <section class="chart-grid">
-      <div class="card">
-        <h3>Bar Chart</h3>
-        <p>Average macronutrient content by diet type.</p>
-        <canvas id="barChart"></canvas>
-      </div>
+    <section class="dashboard-section">
+      <h2>Explore Nutritional Insights</h2>
 
-      <div class="card">
-        <h3>Scatter Plot</h3>
-        <p>Nutrient relationships, e.g. protein vs carbs.</p>
-        <canvas id="scatterChart"></canvas>
-      </div>
+      <div class="chart-grid">
 
-      <div class="card">
-        <h3>Heatmap</h3>
-        <p>Nutrient correlations.</p>
-        <div id="heatmap"></div>
-      </div>
+        <article class="card">
+          <h3>Bar Chart</h3>
+          <p>
+            Average macronutrient content by diet type.
+          </p>
 
-      <div class="card">
-        <h3>Pie Chart</h3>
-        <p>Recipe distribution by diet type.</p>
-        <canvas id="pieChart"></canvas>
+          <canvas id="barChart"></canvas>
+        </article>
+
+        <article class="card">
+          <h3>Scatter Plot</h3>
+          <p>
+            Relationship between protein and carbohydrates.
+          </p>
+
+          <canvas id="scatterChart"></canvas>
+        </article>
+
+        <article class="card">
+          <h3>Heatmap</h3>
+          <p>
+            Nutrient correlation values.
+          </p>
+
+          <div id="heatmap"></div>
+        </article>
+
+        <article class="card">
+          <h3>Pie Chart</h3>
+          <p>
+            Recipe distribution by diet type.
+          </p>
+
+          <canvas id="pieChart"></canvas>
+        </article>
+
       </div>
     </section>
 
-    <h2>Filters and Data Interaction</h2>
-    <div class="filters">
-      <input id="searchInput" type="text" placeholder="Search by Diet Type">
-      <select id="dietFilter">
-        <option value="All">All Diet Types</option>
-      </select>
-    </div>
+    <section class="metadata-section">
+      <h2>Dashboard Metadata</h2>
 
-    <h2>API Data Interaction</h2>
-    <div class="buttons">
-      <button onclick="loadData()">Get Nutritional Insights</button>
-      <button class="green" onclick="showRecipeMessage()">Get Recipes</button>
-      <button class="purple" onclick="showClusterMessage()">Get Clusters</button>
-    </div>
+      <div class="metadata-grid">
 
-    <h2>Metadata</h2>
-    <p id="records">Total Records: -</p>
-    <p id="execution">Function Execution Time: -</p>
+        <div class="metadata-card">
+          <span class="metadata-label">
+            Total Records
+          </span>
 
-    <h2>Pagination</h2>
-    <div class="pagination">
-      <button class="page-btn">Previous</button>
-      <button class="active">1</button>
-      <button class="page-btn">2</button>
-      <button class="page-btn">Next</button>
-    </div>
+          <strong id="records">
+            -
+          </strong>
+        </div>
+
+        <div class="metadata-card">
+          <span class="metadata-label">
+            Function Execution Time
+          </span>
+
+          <strong id="execution">
+            -
+          </strong>
+        </div>
+
+        <div class="metadata-card">
+          <span class="metadata-label">
+            Cache Status
+          </span>
+
+          <strong id="cacheStatus">
+            -
+          </strong>
+        </div>
+
+        <div class="metadata-card">
+          <span class="metadata-label">
+            Cache Generated At
+          </span>
+
+          <strong id="cacheGeneratedAt">
+            -
+          </strong>
+        </div>
+
+      </div>
+
+      <button
+        id="refreshInsightsButton"
+        type="button"
+        onclick="loadData()"
+      >
+        Refresh Nutritional Insights
+      </button>
+    </section>
+
+    <section class="data-interaction-section">
+      <h2>Filters and Data Interaction</h2>
+
+      <div class="filters">
+
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search by recipe or cuisine"
+          aria-label="Search recipes by keyword"
+        >
+
+        <select
+          id="dietFilter"
+          aria-label="Filter recipes by diet type"
+        >
+          <option value="All">
+            All Diet Types
+          </option>
+        </select>
+
+        <button
+          id="searchButton"
+          type="button"
+        >
+          Search Recipes
+        </button>
+
+        <button
+          id="clearButton"
+          class="secondary-button"
+          type="button"
+        >
+          Clear
+        </button>
+
+      </div>
+
+      <p id="searchStatus">
+        Use the keyword search or diet filter to find recipes.
+      </p>
+
+      <div
+        id="recipeResults"
+        class="recipe-results"
+      ></div>
+
+      <div class="pagination">
+
+        <button
+          id="previousButton"
+          class="page-button"
+          type="button"
+          disabled
+        >
+          Previous
+        </button>
+
+        <span id="pageInfo">
+          Page 1 of 1
+        </span>
+
+        <button
+          id="nextButton"
+          class="page-button"
+          type="button"
+          disabled
+        >
+          Next
+        </button>
+
+      </div>
+    </section>
+
+    <section class="api-section">
+      <h2>API Data Interaction</h2>
+
+      <div class="buttons">
+
+        <button
+          type="button"
+          onclick="loadData()"
+        >
+          Get Nutritional Insights
+        </button>
+
+        <button
+          class="green"
+          type="button"
+          onclick="loadRecipes(1)"
+        >
+          Get Recipes
+        </button>
+
+        <button
+          class="purple"
+          type="button"
+          onclick="showClusterMessage()"
+        >
+          Get Clusters
+        </button>
+
+      </div>
+    </section>
+
+    <section class="security-section">
+      <h2>Security and Compliance</h2>
+
+      <div class="security-card">
+
+        <p>
+          <strong>Security Status:</strong>
+          Enabled
+        </p>
+
+        <p>
+          <strong>Storage Access:</strong>
+          Secured through Azure environment variables
+        </p>
+
+        <p>
+          <strong>Frontend Access:</strong>
+          HTTPS enabled
+        </p>
+
+        <p>
+          <strong>CORS:</strong>
+          Configured for approved origins
+        </p>
+
+      </div>
+    </section>
+
+    <section class="oauth-section">
+      <h2>Authentication</h2>
+
+      <div class="security-card">
+
+        <p>
+          Authentication controls will require users to log in
+          before accessing the dashboard.
+        </p>
+
+        <div class="buttons">
+
+          <button
+            id="emailLoginButton"
+            type="button"
+          >
+            Email Login
+          </button>
+
+          <button
+            id="googleLoginButton"
+            class="google-button"
+            type="button"
+          >
+            Login with Google
+          </button>
+
+          <button
+            id="githubLoginButton"
+            class="github-button"
+            type="button"
+          >
+            Login with GitHub
+          </button>
+
+        </div>
+
+      </div>
+    </section>
+
+    <section class="cleanup-section">
+      <h2>Cloud Resource Cleanup</h2>
+
+      <div class="security-card">
+
+        <p>
+          Cloud resources can be reviewed and removed after
+          project grading to prevent unnecessary charges.
+        </p>
+
+        <button
+          id="cleanupButton"
+          class="danger-button"
+          type="button"
+        >
+          Cleanup Information
+        </button>
+
+      </div>
+    </section>
+
   </main>
 
   <footer>
-    © 2025 Nutritional Insights. All Rights Reserved.
+    © 2026 Nutritional Insights. All Rights Reserved.
   </footer>
 
   <script src="script.js"></script>
 </body>
+
 </html>

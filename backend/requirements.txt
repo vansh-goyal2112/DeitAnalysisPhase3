@@ -1,4 +1,8 @@
 azure-functions
 azure-storage-blob
+azure-cosmos
 pandas
 numpy
+bcrypt
+PyJWT
+requests
